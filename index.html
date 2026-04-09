@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>扫雷 + AI 自动求解演示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background-color: #f0f0f0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            background-color: #c0c0c0;
+            border: 3px solid;
+            border-color: #ffffff #808080 #808080 #ffffff;
+            padding: 10px;
+            border-radius: 3px;
+            max-width: 100%;
+            overflow-x: auto;
+        }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding: 5px;
+            background-color: #000000;
+            color: #ff0000;
+            font-family: 'Courier New', monospace;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .counter {
+            background-color: #000000;
+            padding: 2px 5px;
+            border: 2px solid;
+            border-color: #808080 #ffffff #ffffff #808080;
+        }
+
+        .restart-btn {
+            width: 40px;
+            height: 40px;
+            background-color: #c0c0c0;
+            border: 3px solid;
+            border-color: #ffffff #808080 #808080 #ffffff;
+            cursor: pointer;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .restart-btn:hover {
+            background-color: #e0e0e0;
+        }
+
+        .restart-btn.pressed {
+            border-color: #808080 #ffffff #ffffff #808080;
+        }
+
+        .difficulty-selector {
+            margin-bottom: 10px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .difficulty-btn {
+            padding: 5px 10px;
+            background-color: #c0c0c0;
+            border: 3px solid;
+            border-color: #ffffff #808080 #808080 #ffffff;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .difficulty-btn.active {
+            background-color: #a0a0a0;
+            border-color: #808080 #ffffff #ffffff #808080;
+        }
+
+        .difficulty-btn:hover {
+            background-color: #e0e0e0;
+        }
+
+        .ai-controls {
+            margin-bottom: 10px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .ai-btn {
+            padding: 5px 10px;
+            background-color: #c0c0c0;
+            border: 3px solid;
+            border-color: #ffffff #808080 #808080 #ffffff;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .ai-btn:hover {
+            background-color: #e0e0e0;
+        }
+
+        .ai-btn:disabled {
+            background-color: #a0a0a0;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .game-board {
+            border-collapse: collapse;
+            border: 3px solid;
+            border-color: #808080 #ffffff #ffffff #808080;
+            table-layout: fixed;
+            width: fit-content;
+            max-width: 100%;
+            margin: 0 auto;
+        }
+
+        .cell {
+            width: 20px;
+            height: 20px;
+            border: 3px solid;
+            border-color: #ffffff #808080 #808080 #ffffff;
+            background-color: #c0c0c0;
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            user-select: none;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .cell.revealed {
+            border: 1px solid #808080;
+            background-color: #c0c0c0;
+        }
+
+        .cell.flagged {
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path fill="%23ff0000" d="M8 0L0 8h16L8 0z"/></svg>');
+            background-repeat: no-repeat;
+            background-position: center;
+        }
+
+        .cell.mine {
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><circle fill="%23000000" cx="8" cy="8" r="6"/></svg>');
+            background-repeat: no-repeat;
+            background-position: center;
+        }
+
+        .cell.exploded {
+            background-color: #ff0000;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><circle fill="%23000000" cx="8" cy="8" r="6"/></svg>');
+            background-repeat: no-repeat;
+            background-position: center;
+        }
+
+        .cell.number-1 { color: #0000ff; }
+        .cell.number-2 { color: #008000; }
+        .cell.number-3 { color: #ff0000; }
+        .cell.number-4 { color: #000080; }
+        .cell.number-5 { color: #800000; }
+        .cell.number-6 { color: #008080; }
+        .cell.number-7 { color: #000000; }
+        .cell.number-8 { color: #808080; }
+
+        .cell.shake {
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-2px); }
+            75% { transform: translateX(2px); }
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background-color: #c0c0c0;
+            border: 3px solid;
+            border-color: #ffffff #808080 #808080 #ffffff;
+            padding: 20px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .modal.hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="difficulty-selector">
+            <button class="difficulty-btn active" data-level="easy">初级</button>
+            <button class="difficulty-btn" data-level="medium">中级</button>
+            <button class="difficulty-btn" data-level="hard">高级</button>
+        </div>
+        
+        <div class="game-header">
+            <div class="counter mines-left">000</div>
+            <button class="restart-btn">😀</button>
+            <div class="counter timer">000</div>
+        </div>
+        
+        <div class="ai-controls">
+            <button class="ai-btn" id="ai-next-btn">AI 演示下一步</button>
+            <button class="ai-btn" id="ai-auto-btn">自动演示整局</button>
+        </div>
+        
+        <table class="game-board"></table>
+    </div>
+    
+    <div class="modal hidden" id="game-over-modal">
+        <div class="modal-content">
+            <div id="modal-message">游戏结束</div>
+            <button class="restart-btn" style="margin-top: 20px;">😀</button>
+        </div>
+    </div>
+
+    <script>
+        // 游戏配置
+        const DIFFICULTY = {
+            easy: { rows: 9, cols: 9, mines: 10 },
+            medium: { rows: 16, cols: 16, mines: 40 },
+            hard: { rows: 16, cols: 30, mines: 99 }
+        };
+
+        // 游戏状态
+        let game = {
+            level: 'easy',
+            rows: 9,
+            cols: 9,
+            mines: 10,
+            board: [],
+            revealed: [],
+            flagged: [],
+            gameOver: false,
+            gameWon: false,
+            firstClick: true,
+            timer: 0,
+            timerInterval: null,
+            autoPlaying: false,
+            autoPlayInterval: null
+        };
+
+        // DOM 元素
+        const gameBoard = document.querySelector('.game-board');
+        const minesLeftCounter = document.querySelector('.mines-left');
+        const timerCounter = document.querySelector('.timer');
+        const restartBtn = document.querySelector('.restart-btn');
+        const difficultyBtns = document.querySelectorAll('.difficulty-btn');
+        const aiNextBtn = document.getElementById('ai-next-btn');
+        const aiAutoBtn = document.getElementById('ai-auto-btn');
+        const gameOverModal = document.getElementById('game-over-modal');
+        const modalMessage = document.getElementById('modal-message');
+        const modalRestartBtn = gameOverModal.querySelector('.restart-btn');
+
+        // 初始化游戏
+        function initGame(level = 'easy') {
+            game.level = level;
+            game.rows = DIFFICULTY[level].rows;
+            game.cols = DIFFICULTY[level].cols;
+            game.mines = DIFFICULTY[level].mines;
+            game.board = createEmptyBoard();
+            game.revealed = createEmptyBoard(false);
+            game.flagged = createEmptyBoard(false);
+            game.gameOver = false;
+            game.gameWon = false;
+            game.firstClick = true;
+            game.timer = 0;
+            game.autoPlaying = false;
+            
+            if (game.timerInterval) {
+                clearInterval(game.timerInterval);
+                game.timerInterval = null;
+            }
+            
+            if (game.autoPlayInterval) {
+                clearInterval(game.autoPlayInterval);
+                game.autoPlayInterval = null;
+            }
+            
+            // 重置自动演示按钮文字
+            aiAutoBtn.textContent = '自动演示整局';
+            
+            updateCounters();
+            renderBoard();
+            updateRestartBtn('😀');
+        }
+
+        // 创建空棋盘
+        function createEmptyBoard(defaultValue = 0) {
+            const board = [];
+            for (let i = 0; i < game.rows; i++) {
+                board[i] = [];
+                for (let j = 0; j < game.cols; j++) {
+                    board[i][j] = defaultValue;
+                }
+            }
+            return board;
+        }
+
+        // 生成地雷
+        function generateMines(avoidRow, avoidCol) {
+            let minesPlaced = 0;
+            while (minesPlaced < game.mines) {
+                const row = Math.floor(Math.random() * game.rows);
+                const col = Math.floor(Math.random() * game.cols);
+                
+                if ((row !== avoidRow || col !== avoidCol) && game.board[row][col] !== 'mine') {
+                    game.board[row][col] = 'mine';
+                    minesPlaced++;
+                }
+            }
+            
+            // 计算周围地雷数
+            calculateNumbers();
+        }
+
+        // 计算每个格子周围的地雷数
+        function calculateNumbers() {
+            for (let i = 0; i < game.rows; i++) {
+                for (let j = 0; j < game.cols; j++) {
+                    if (game.board[i][j] === 'mine') continue;
+                    
+                    let count = 0;
+                    for (let di = -1; di <= 1; di++) {
+                        for (let dj = -1; dj <= 1; dj++) {
+                            if (di === 0 && dj === 0) continue;
+                            const ni = i + di;
+                            const nj = j + dj;
+                            if (ni >= 0 && ni < game.rows && nj >= 0 && nj < game.cols) {
+                                if (game.board[ni][nj] === 'mine') count++;
+                            }
+                        }
+                    }
+                    
+                    game.board[i][j] = count;
+                }
+            }
+        }
+
+        // 渲染棋盘
+        function renderBoard() {
+            gameBoard.innerHTML = '';
+            
+            for (let i = 0; i < game.rows; i++) {
+                const row = document.createElement('tr');
+                for (let j = 0; j < game.cols; j++) {
+                    const cell = document.createElement('td');
+                    cell.className = 'cell';
+                    cell.dataset.row = i;
+                    cell.dataset.col = j;
+                    
+                    if (game.revealed[i][j]) {
+                        cell.classList.add('revealed');
+                        if (game.board[i][j] === 'mine') {
+                            cell.classList.add('mine');
+                        } else if (game.board[i][j] > 0) {
+                            cell.textContent = game.board[i][j];
+                            cell.classList.add(`number-${game.board[i][j]}`);
+                        }
+                    } else if (game.flagged[i][j]) {
+                        cell.classList.add('flagged');
+                    }
+                    
+                    row.appendChild(cell);
+                }
+                gameBoard.appendChild(row);
+            }
+        }
+
+        // 更新计数器
+        function updateCounters() {
+            const flagsUsed = countFlags();
+            const minesLeft = game.mines - flagsUsed;
+            minesLeftCounter.textContent = minesLeft.toString().padStart(3, '0');
+            timerCounter.textContent = game.timer.toString().padStart(3, '0');
+        }
+
+        // 计算已插旗数
+        function countFlags() {
+            let count = 0;
+            for (let i = 0; i < game.rows; i++) {
+                for (let j = 0; j < game.cols; j++) {
+                    if (game.flagged[i][j]) count++;
+                }
+            }
+            return count;
+        }
+
+        // 开始计时器
+        function startTimer() {
+            if (!game.timerInterval) {
+                game.timerInterval = setInterval(() => {
+                    game.timer++;
+                    updateCounters();
+                }, 1000);
+            }
+        }
+
+        // 停止计时器
+        function stopTimer() {
+            if (game.timerInterval) {
+                clearInterval(game.timerInterval);
+                game.timerInterval = null;
+            }
+        }
+
+        // 翻开格子
+        function revealCell(row, col) {
+            if (game.gameOver || game.revealed[row][col] || game.flagged[row][col]) return;
+            
+            if (game.firstClick) {
+                game.firstClick = false;
+                generateMines(row, col);
+                startTimer();
+            }
+            
+            if (game.board[row][col] === 'mine') {
+                gameOver(false);
+                return;
+            }
+            
+            game.revealed[row][col] = true;
+            
+            if (game.board[row][col] === 0) {
+                // 递归翻开周围格子
+                for (let di = -1; di <= 1; di++) {
+                    for (let dj = -1; dj <= 1; dj++) {
+                        if (di === 0 && dj === 0) continue;
+                        const ni = row + di;
+                        const nj = col + dj;
+                        if (ni >= 0 && ni < game.rows && nj >= 0 && nj < game.cols) {
+                            revealCell(ni, nj);
+                        }
+                    }
+                }
+            }
+            
+            checkWin();
+            renderBoard();
+        }
+
+        // 插旗/拔旗
+        function toggleFlag(row, col) {
+            if (game.gameOver || game.revealed[row][col]) return;
+            
+            game.flagged[row][col] = !game.flagged[row][col];
+            updateCounters();
+            renderBoard();
+        }
+
+        // 抖动周围格子
+        function shakeNeighbors(row, col) {
+            if (game.gameOver || !game.revealed[row][col]) return;
+            
+            const cells = [];
+            for (let di = -1; di <= 1; di++) {
+                for (let dj = -1; dj <= 1; dj++) {
+                    if (di === 0 && dj === 0) continue;
+                    const ni = row + di;
+                    const nj = col + dj;
+                    if (ni >= 0 && ni < game.rows && nj >= 0 && nj < game.cols) {
+                        if (!game.revealed[ni][nj] && !game.flagged[ni][nj]) {
+                            const cell = document.querySelector(`[data-row="${ni}"][data-col="${nj}"]`);
+                            if (cell) {
+                                cell.classList.add('shake');
+                                setTimeout(() => cell.classList.remove('shake'), 500);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 游戏结束
+        function gameOver(won) {
+            game.gameOver = true;
+            game.gameWon = won;
+            stopTimer();
+            
+            if (won) {
+                updateRestartBtn('😎');
+                showModal('恭喜你，游戏胜利！');
+            } else {
+                updateRestartBtn('😵');
+                // 显示所有地雷
+                for (let i = 0; i < game.rows; i++) {
+                    for (let j = 0; j < game.cols; j++) {
+                        if (game.board[i][j] === 'mine' && !game.flagged[i][j]) {
+                            game.revealed[i][j] = true;
+                        }
+                    }
+                }
+                renderBoard();
+                showModal('游戏结束，你踩中了地雷！');
+            }
+            
+            if (game.autoPlaying) {
+                clearInterval(game.autoPlayInterval);
+                game.autoPlaying = false;
+            }
+        }
+
+        // 检查胜利条件
+        function checkWin() {
+            let unrevealedSafe = 0;
+            for (let i = 0; i < game.rows; i++) {
+                for (let j = 0; j < game.cols; j++) {
+                    if (game.board[i][j] !== 'mine' && !game.revealed[i][j]) {
+                        unrevealedSafe++;
+                    }
+                }
+            }
+            
+            if (unrevealedSafe === 0) {
+                gameOver(true);
+            }
+        }
+
+        // 显示弹窗
+        function showModal(message) {
+            modalMessage.textContent = message;
+            gameOverModal.classList.remove('hidden');
+        }
+
+        // 隐藏弹窗
+        function hideModal() {
+            gameOverModal.classList.add('hidden');
+        }
+
+        // 更新重启按钮表情
+        function updateRestartBtn(emoji) {
+            restartBtn.textContent = emoji;
+            modalRestartBtn.textContent = emoji;
+        }
+
+        // AI 求解器
+        function solveStep(allowGuess = false) {
+            // 找出所有确定安全或确定是雷的格子
+            const safeMoves = [];
+            const mineMoves = [];
+            
+            for (let i = 0; i < game.rows; i++) {
+                for (let j = 0; j < game.cols; j++) {
+                    if (game.revealed[i][j] && game.board[i][j] > 0) {
+                        const info = getCellInfo(i, j);
+                        const remainingMines = game.board[i][j] - info.flagged;
+                        const unknownCells = info.unrevealed - info.flagged;
+                        
+                        // 所有未知格子都是地雷
+                        if (remainingMines === unknownCells && unknownCells > 0) {
+                            for (let di = -1; di <= 1; di++) {
+                                for (let dj = -1; dj <= 1; dj++) {
+                                    if (di === 0 && dj === 0) continue;
+                                    const ni = i + di;
+                                    const nj = j + dj;
+                                    if (ni >= 0 && ni < game.rows && nj >= 0 && nj < game.cols) {
+                                        if (!game.revealed[ni][nj] && !game.flagged[ni][nj]) {
+                                            mineMoves.push({ row: ni, col: nj });
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        // 所有未知格子都是安全的
+                        else if (remainingMines === 0 && unknownCells > 0) {
+                            for (let di = -1; di <= 1; di++) {
+                                for (let dj = -1; dj <= 1; dj++) {
+                                    if (di === 0 && dj === 0) continue;
+                                    const ni = i + di;
+                                    const nj = j + dj;
+                                    if (ni >= 0 && ni < game.rows && nj >= 0 && nj < game.cols) {
+                                        if (!game.revealed[ni][nj] && !game.flagged[ni][nj]) {
+                                            safeMoves.push({ row: ni, col: nj });
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            
+            // 去重
+            const uniqueSafeMoves = [...new Set(safeMoves.map(m => `${m.row},${m.col}`))].map(m => {
+                const [row, col] = m.split(',');
+                return { row: parseInt(row), col: parseInt(col) };
+            });
+            
+            const uniqueMineMoves = [...new Set(mineMoves.map(m => `${m.row},${m.col}`))].map(m => {
+                const [row, col] = m.split(',');
+                return { row: parseInt(row), col: parseInt(col) };
+            });
+            
+            // 优先处理地雷
+            if (uniqueMineMoves.length > 0) {
+                const move = uniqueMineMoves[0];
+                toggleFlag(move.row, move.col);
+                return true;
+            }
+            
+            // 然后处理安全格子
+            if (uniqueSafeMoves.length > 0) {
+                const move = uniqueSafeMoves[0];
+                revealCell(move.row, move.col);
+                return true;
+            }
+            
+            // 如果允许猜测，尝试智能猜测
+            if (allowGuess) {
+                const bestMove = findBestGuess();
+                if (bestMove) {
+                    revealCell(bestMove.row, bestMove.col);
+                    return true;
+                }
+            }
+            
+            return false;
+        }
+        
+        // 智能猜测算法 - 优先选择角落和边缘，避免中间
+        function findBestGuess() {
+            const candidates = [];
+            
+            // 收集所有未翻开且未插旗的格子
+            for (let i = 0; i < game.rows; i++) {
+                for (let j = 0; j < game.cols; j++) {
+                    if (!game.revealed[i][j] && !game.flagged[i][j]) {
+                        // 计算得分，角落和边缘得分更高
+                        let score = 0;
+                        
+                        // 角落得分最高
+                        if ((i === 0 || i === game.rows - 1) && (j === 0 || j === game.cols - 1)) {
+                            score += 10;
+                        }
+                        // 边缘得分次之
+                        else if (i === 0 || i === game.rows - 1 || j === 0 || j === game.cols - 1) {
+                            score += 5;
+                        }
+                        // 中间得分最低
+                        else {
+                            score += 1;
+                        }
+                        
+                        // 优先选择数字0周围的格子
+                        if (hasZeroNeighbor(i, j)) {
+                            score += 10;
+                        }
+                        
+                        candidates.push({ row: i, col: j, score });
+                    }
+                }
+            }
+            
+            // 按得分排序，选择得分最高的
+            if (candidates.length > 0) {
+                candidates.sort((a, b) => b.score - a.score);
+                return candidates[0];
+            }
+            
+            return null;
+        }
+        
+        // 检查是否有数字0的邻居
+        function hasZeroNeighbor(row, col) {
+            for (let di = -1; di <= 1; di++) {
+                for (let dj = -1; dj <= 1; dj++) {
+                    if (di === 0 && dj === 0) continue;
+                    const ni = row + di;
+                    const nj = col + dj;
+                    if (ni >= 0 && ni < game.rows && nj >= 0 && nj < game.cols) {
+                        if (game.revealed[ni][nj] && game.board[ni][nj] === 0) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        // 获取格子周围信息
+        function getCellInfo(row, col) {
+            let revealed = 0;
+            let flagged = 0;
+            let unrevealed = 0;
+            
+            for (let di = -1; di <= 1; di++) {
+                for (let dj = -1; dj <= 1; dj++) {
+                    if (di === 0 && dj === 0) continue;
+                    const ni = row + di;
+                    const nj = col + dj;
+                    if (ni >= 0 && ni < game.rows && nj >= 0 && nj < game.cols) {
+                        if (game.revealed[ni][nj]) {
+                            revealed++;
+                        } else if (game.flagged[ni][nj]) {
+                            flagged++;
+                        } else {
+                            unrevealed++;
+                        }
+                    }
+                }
+            }
+            
+            return { revealed, flagged, unrevealed };
+        }
+
+        // AI 演示下一步
+        function aiNextStep() {
+            if (game.gameOver) return;
+            
+            const found = solveStep();
+            if (!found) {
+                alert('需要猜测');
+            }
+        }
+
+        // 自动演示整局
+        function toggleAutoPlay() {
+            if (game.autoPlaying) {
+                clearInterval(game.autoPlayInterval);
+                game.autoPlaying = false;
+                aiAutoBtn.textContent = '自动演示整局';
+            } else {
+                game.autoPlaying = true;
+                aiAutoBtn.textContent = '停止自动演示';
+                game.autoPlayInterval = setInterval(() => {
+                    if (!game.gameOver) {
+                        // 自动演示时允许猜测
+                        solveStep(true);
+                    } else {
+                        clearInterval(game.autoPlayInterval);
+                        game.autoPlaying = false;
+                        aiAutoBtn.textContent = '自动演示整局';
+                    }
+                }, 500);
+            }
+        }
+
+        // 事件监听
+        gameBoard.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            const cell = e.target.closest('.cell');
+            if (cell) {
+                const row = parseInt(cell.dataset.row);
+                const col = parseInt(cell.dataset.col);
+                toggleFlag(row, col);
+            }
+        });
+
+        gameBoard.addEventListener('mousedown', (e) => {
+            const cell = e.target.closest('.cell');
+            if (!cell) return;
+            
+            const row = parseInt(cell.dataset.row);
+            const col = parseInt(cell.dataset.col);
+            
+            if (e.button === 0) { // 左键
+                restartBtn.classList.add('pressed');
+            }
+        });
+
+        gameBoard.addEventListener('mouseup', (e) => {
+            restartBtn.classList.remove('pressed');
+            
+            const cell = e.target.closest('.cell');
+            if (!cell) return;
+            
+            const row = parseInt(cell.dataset.row);
+            const col = parseInt(cell.dataset.col);
+            
+            if (e.button === 0) { // 左键
+                revealCell(row, col);
+            }
+        });
+
+        gameBoard.addEventListener('mouseleave', () => {
+            restartBtn.classList.remove('pressed');
+        });
+
+        // 左右键同时按下抖动
+        gameBoard.addEventListener('mousedown', (e) => {
+            if (e.buttons === 3) { // 左右键同时按下
+                const cell = e.target.closest('.cell');
+                if (cell) {
+                    const row = parseInt(cell.dataset.row);
+                    const col = parseInt(cell.dataset.col);
+                    shakeNeighbors(row, col);
+                }
+            }
+        });
+
+        restartBtn.addEventListener('click', () => {
+            initGame(game.level);
+        });
+
+        modalRestartBtn.addEventListener('click', () => {
+            hideModal();
+            initGame(game.level);
+        });
+
+        difficultyBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const level = btn.dataset.level;
+                difficultyBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                initGame(level);
+            });
+        });
+
+        aiNextBtn.addEventListener('click', aiNextStep);
+        aiAutoBtn.addEventListener('click', toggleAutoPlay);
+
+        // 初始化游戏
+        initGame();
+    </script>
+    
+    <script src="test-script.js"></script>
+</body>
+</html>
