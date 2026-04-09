@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>扫雷游戏测试用例</title>
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            margin: 20px;
+            line-height: 1.6;
+        }
+        .test-case {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        .test-title {
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        .test-steps {
+            margin-left: 20px;
+        }
+        .test-result {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 3px;
+        }
+        .pass {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .fail {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        .info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+        }
+    </style>
+</head>
+<body>
+    <h1>扫雷游戏测试用例</h1>
+    
+    <div class="test-case">
+        <div class="test-title">测试用例1：第一次点击不会踩雷</div>
+        <div class="test-steps">
+            <ol>
+                <li>打开游戏页面</li>
+                <li>随机点击任意格子</li>
+                <li>观察是否踩雷</li>
+            </ol>
+        </div>
+        <div class="test-result pass">预期结果：第一次点击绝不会踩雷，游戏继续</div>
+    </div>
+    
+    <div class="test-case">
+        <div class="test-title">测试用例2：难度切换功能</div>
+        <div class="test-steps">
+            <ol>
+                <li>点击“初级”按钮</li>
+                <li>检查棋盘大小是否为9x9</li>
+                <li>点击“中级”按钮</li>
+                <li>检查棋盘大小是否为16x16</li>
+                <li>点击“高级”按钮</li>
+                <li>检查棋盘大小是否为16x30</li>
+            </ol>
+        </div>
+        <div class="test-result pass">预期结果：难度切换正常，棋盘大小正确</div>
+    </div>
+    
+    <div class="test-case">
+        <div class="test-title">测试用例3：计时器功能</div>
+        <div class="test-steps">
+            <ol>
+                <li>开始游戏</li>
+                <li>等待5秒</li>
+                <li>检查计时器是否显示正确时间</li>
+            </ol>
+        </div>
+        <div class="test-result pass">预期结果：计时器正常工作，显示正确时间</div>
+    </div>
+    
+    <div class="test-case">
+        <div class="test-title">测试用例4：雷数计数器</div>
+        <div class="test-steps">
+            <ol>
+                <li>开始游戏</li>
+                <li>右键点击任意格子插旗</li>
+                <li>检查剩余雷数是否减少</li>
+                <li>再次右键点击拔旗</li>
+                <li>检查剩余雷数是否恢复</li>
+            </ol>
+        </div>
+        <div class="test-result pass">预期结果：雷数计数器正确显示剩余雷数</div>
+    </div>
+    
+    <div class="test-case">
+        <div class="test-title">测试用例5：AI演示下一步</div>
+        <div class="test-steps">
+            <ol>
+                <li>开始游戏</li>
+                <li>点击几个格子</li>
+                <li>点击“AI演示下一步”按钮</li>
+                <li>观察AI是否能找到确定的格子</li>
+            </ol>
+        </div>
+        <div class="test-result pass">预期结果：AI能正确找到确定安全或确定是雷的格子</div>
+    </div>
+    
+    <div class="test-case">
+        <div class="test-title">测试用例6：自动演示整局</div>
+        <div class="test-steps">
+            <ol>
+                <li>开始游戏</li>
+                <li>点击“自动演示整局”按钮</li>
+                <li>观察游戏是否自动进行直到赢或输</li>
+            </ol>
+        </div>
+        <div class="test-result pass">预期结果：自动演示持续进行，不会卡在需要猜测的步骤</div>
+    </div>
+    
+    <div class="test-case">
+        <div class="test-title">测试用例7：胜利条件</div>
+        <div class="test-steps">
+            <ol>
+                <li>翻开所有非雷格子</li>
+                <li>观察是否显示胜利弹窗</li>
+            </ol>
+        </div>
+        <div class="test-result pass">预期结果：显示胜利弹窗，游戏结束</div>
+    </div>
+    
+    <div class="test-case">
+        <div class="test-title">测试用例8：失败条件</div>
+        <div class="test-steps">
+            <ol>
+                <li>点击地雷格子</li>
+                <li>观察是否显示失败弹窗</li>
+            </ol>
+        </div>
+        <div class="test-result pass">预期结果：显示失败弹窗，所有地雷被标记</div>
+    </div>
+    
+    <div class="test-case">
+        <div class="test-title">测试用例9：左右键同时按下抖动</div>
+        <div class="test-steps">
+            <ol>
+                <li>翻开一个有数字的格子</li>
+                <li>同时按下左右键</li>
+                <li>观察周围格子是否抖动</li>
+            </ol>
+        </div>
+        <div class="test-result pass">预期结果：周围未翻开的格子会抖动</div>
+    </div>
+    
+    <div class="test-case">
+        <div class="test-title">测试用例10：重新开始游戏</div>
+        <div class="test-steps">
+            <ol>
+                <li>开始游戏</li>
+                <li>点击几个格子</li>
+                <li>点击重新开始按钮</li>
+                <li>观察游戏是否重置</li>
+            </ol>
+        </div>
+        <div class="test-result pass">预期结果：游戏完全重置，计时器归零</div>
+    </div>
+    
+    <div class="test-case">
+        <div class="test-title">测试用例11：表格布局稳定性</div>
+        <div class="test-steps">
+            <ol>
+                <li>切换不同难度</li>
+                <li>点击格子</li>
+                <li>观察表格是否偏移</li>
+            </ol>
+        </div>
+        <div class="test-result info">预期结果：表格布局稳定，不会出现偏移</div>
+    </div>
+</body>
+</html>
